@@ -3,6 +3,7 @@ import { CreditCard, Eye, Heart, ShoppingBag, Star } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatPrice } from "@/data/products";
 import { useCart } from "@/context/CartContext";
+import { VirtualTryOnButton } from "@/components/ecommerce/VirtualTryOnButton";
 
 export function ProductCard({ product, index, bgColor }) {
   const { addToCart, beginCheckout, wishlistIds, toggleWishlist } = useCart();
@@ -58,6 +59,7 @@ export function ProductCard({ product, index, bgColor }) {
             <Eye size={20} />
           </Link>
         </div>
+        <VirtualTryOnButton product={product} compact />
       </div>
 
       <div className="flex flex-1 flex-col p-3 md:p-5">

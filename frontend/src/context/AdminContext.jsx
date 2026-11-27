@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { auth, db } from "@/lib/firebase";
+import { auth, db, storage } from "@/lib/firebase";
 import {
   EmailAuthProvider,
   getIdTokenResult,
@@ -10,7 +10,9 @@ import {
   updatePassword
 } from "firebase/auth";
 import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
+import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { CATEGORIES } from "@/data/products";
+import { isCatalogStoragePath } from "@/lib/virtualTryOn";
 
 // Default Hero Images (using imported static assets temporarily)
 import bridal from "@/assets/sarees/pt5.jfif";
@@ -232,12 +234,41 @@ export function AdminProvider({ children }) {
     ]);
   };
   const updateProduct = async (id, updatedProduct) => {
+    const previousProduct = products.find(product => product.id === id);
     await updateDoc(doc(db, "products", id), updatedProduct);
     setProducts(currentProducts => currentProducts.map(product => product.id === id ? updatedProduct : product));
+    const retainedPaths = new Set([
+      updatedProduct.imageStoragePath,
+      ...(Array.isArray(updatedProduct.imageStoragePaths) ? updatedProduct.imageStoragePaths : []),
+    ]);
+    const removedPaths = [
+      previousProduct?.imageStoragePath,
+      ...(Array.isArray(previousProduct?.imageStoragePaths) ? previousProduct.imageStoragePaths : []),
+    ].filter(path => isCatalogStoragePath(path) && !retainedPaths.has(path));
+    await deleteCatalogImages(removedPaths);
   };
+
+  const deleteCatalogImages = async paths => {
+    await Promise.all([...new Set(paths)].map(async path => {
+      try {
+        await deleteObject(ref(storage, path));
+      } catch (error) {
+        if (error?.code !== "storage/object-not-found") {
+          console.error(`Catalog image cleanup failed for ${path}:`, error);
+        }
+      }
+    }));
+  };
+
   const deleteProduct = async (id) => {
+    const product = products.find(currentProduct => currentProduct.id === id);
     await deleteDoc(doc(db, "products", id));
     setProducts(currentProducts => currentProducts.filter(product => product.id !== id));
+    const storagePaths = [
+      product?.imageStoragePath,
+      ...(Array.isArray(product?.imageStoragePaths) ? product.imageStoragePaths : []),
+    ].filter(isCatalogStoragePath);
+    await deleteCatalogImages(storagePaths);
   };
 
   // Settings sync helper
@@ -371,27 +402,44 @@ export function AdminProvider({ children }) {
   const login = (email, password) => signInWithEmailAndPassword(auth, email, password);
 
 
-  // Cloudinary image upload; returned URLs are saved with product data in Firestore.
-  const uploadImage = async (file) => {
-    if (!file) return null;
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("upload_preset", "sherize_preset");
+  const uploadImage = async (file, folder = "site-media") => {
+    if (!file) throw new Error("Choose an image to upload.");
+    if (!firebaseUser || !isAdminUser) {
+      throw new Error("Sign in with an administrator account to upload images.");
+    }
 
-      const response = await fetch("https://api.cloudinary.com/v1_1/yjhf6lsp/auto/upload", {
-        method: "POST",
-        body: formData
-      });
-      const data = await response.json();
-      if (!response.ok || !data.secure_url) {
-        throw new Error(data.error?.message || "Cloudinary image upload failed.");
-      }
-      return data.secure_url;
+    const extensionByType = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+    };
+    const extension = extensionByType[file.type];
+    if (!extension) {
+      throw new Error("Choose a JPEG, PNG, or WebP image.");
+    }
+    if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+      throw new Error("Image files must be smaller than 10 MB.");
+    }
+    if (!["catalog", "site-media"].includes(folder)) {
+      throw new Error("Invalid image destination.");
+    }
+
+    const path = `${folder}/${firebaseUser.uid}/${crypto.randomUUID()}.${extension}`;
+    const imageRef = ref(storage, path);
+    await uploadBytes(imageRef, file, {
+      contentType: file.type,
+      cacheControl: "public,max-age=31536000,immutable",
+    });
+
+    try {
+      return { url: await getDownloadURL(imageRef), path };
     } catch (error) {
-      console.error("Failed to upload image to Cloudinary:", error);
-      alert(error instanceof Error ? error.message : "Failed to upload image.");
-      return null;
+      try {
+        await deleteObject(imageRef);
+      } catch (cleanupError) {
+        console.error(`Uploaded image cleanup failed for ${path}:`, cleanupError);
+      }
+      throw error;
     }
   };
 

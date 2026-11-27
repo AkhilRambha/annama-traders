@@ -7,6 +7,7 @@ import { DRESS_CATEGORIES_META } from "@/data/dressProducts";
 import { ShoppingBag, Truck, Heart, ChevronDown, ChevronUp, ChevronRight, Star, ArrowRight, ZoomIn, Minus, Plus, Gem, Sparkles, Gift, LockKeyhole, BadgeCheck, RotateCcw, Headphones, LoaderCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ProductCard } from "@/components/ecommerce/ProductCard";
+import { VirtualTryOnButton } from "@/components/ecommerce/VirtualTryOnButton";
 
 function ProductDetailsPage() {
   const { products: PRODUCTS, productsLoaded, productsLoadError } = useAdmin();
@@ -102,7 +103,6 @@ function ProductDetailsPage() {
   const deliveryInfo = product.deliveryInfo || "Free home delivery within Hyderabad";
   const returnPolicy = product.returnPolicy || "Exchange within 7 days for unworn, unstitched items";
   const isInStock = product.stock !== 0 && product.availability !== false && product.isAvailable !== false;
-
   return (
     <div className="min-h-screen pt-32 pb-24">
       {/* Breadcrumbs */}
@@ -433,6 +433,8 @@ function ProductDetailsPage() {
               </button>
             </div>
           </div>
+
+          <VirtualTryOnButton product={product} />
 
           <div className="flex flex-col sm:flex-row gap-4 mb-8 w-full">
             {/* Buy Now */}

@@ -26,7 +26,7 @@ const runAdminAction = async (successMessage, operation) => {
   }
 };
 
-function useImageUpload(uploadImage, setFormData, field) {
+function useImageUpload(uploadImage, setFormData, field, folder = "site-media") {
   const [isUploading, setIsUploading] = useState(false);
 
   const handleUpload = async (event) => {
@@ -36,11 +36,17 @@ function useImageUpload(uploadImage, setFormData, field) {
 
     setIsUploading(true);
     try {
-      const url = await uploadImage(file);
-      if (url) {
-        setFormData(current => ({ ...current, [field]: url }));
-        toast.success("Image uploaded");
-      }
+      const uploaded = await uploadImage(file, folder);
+      setFormData(current => ({
+        ...current,
+        [field]: uploaded.url,
+        [`${field}StoragePath`]: uploaded.path,
+      }));
+      toast.success("Image uploaded to Firebase Storage");
+    } catch (error) {
+      toast.error("Image upload failed", {
+        description: error instanceof Error ? error.message : "Check the image and Firebase Storage permissions.",
+      });
     } finally {
       setIsUploading(false);
       input.value = "";
@@ -50,7 +56,7 @@ function useImageUpload(uploadImage, setFormData, field) {
   return { isUploading, handleUpload };
 }
 
-function useGalleryUpload(uploadImage, setFormData) {
+function useGalleryUpload(uploadImage, setFormData, folder = "catalog") {
   const [isUploading, setIsUploading] = useState(false);
 
   const handleUpload = async (event) => {
@@ -60,18 +66,22 @@ function useGalleryUpload(uploadImage, setFormData) {
 
     setIsUploading(true);
     try {
-      const urls = [];
+      const uploads = [];
       for (const file of files) {
-        const url = await uploadImage(file);
-        if (url) urls.push(url);
+        uploads.push(await uploadImage(file, folder));
       }
-      if (urls.length) {
+      if (uploads.length) {
         setFormData(current => ({
           ...current,
-          images: [...new Set([...(current.images || []), ...urls])]
+          images: [...(current.images || []), ...uploads.map(upload => upload.url)],
+          imageStoragePaths: [...(current.imageStoragePaths || []), ...uploads.map(upload => upload.path)],
         }));
-        toast.success(`${urls.length} gallery image${urls.length === 1 ? "" : "s"} uploaded`);
+        toast.success(`${uploads.length} gallery image${uploads.length === 1 ? "" : "s"} uploaded to Firebase Storage`);
       }
+    } catch (error) {
+      toast.error("Gallery upload failed", {
+        description: error instanceof Error ? error.message : "Check the image and Firebase Storage permissions.",
+      });
     } finally {
       setIsUploading(false);
       input.value = "";
@@ -369,7 +379,7 @@ function ProductsManager() {
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({});
   const [isAdding, setIsAdding] = useState(false);
-  const { isUploading: isUploadingImage, handleUpload: handleImageUpload } = useImageUpload(uploadImage, setFormData, "image");
+  const { isUploading: isUploadingImage, handleUpload: handleImageUpload } = useImageUpload(uploadImage, setFormData, "image", "catalog");
   const { isUploading: isUploadingGallery, handleUpload: handleGalleryUpload } = useGalleryUpload(uploadImage, setFormData);
 
   const handleEdit = (product) => {
@@ -463,7 +473,11 @@ function ProductsManager() {
                 {(formData.images || []).map((url, index) => (
                   <div key={`${url}-${index}`} className="relative h-20 w-20">
                     <img src={url} alt={`Gallery ${index + 1}`} className="h-full w-full rounded object-cover border" />
-                    <button type="button" onClick={() => setFormData(current => ({ ...current, images: current.images.filter((_, imageIndex) => imageIndex !== index) }))} className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[11px] text-white" aria-label="Remove gallery image">×</button>
+                    <button type="button" onClick={() => setFormData(current => ({
+                      ...current,
+                      images: current.images.filter((_, imageIndex) => imageIndex !== index),
+                      imageStoragePaths: (current.imageStoragePaths || []).filter((_, imageIndex) => imageIndex !== index),
+                    }))} className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[11px] text-white" aria-label="Remove gallery image">×</button>
                   </div>
                 ))}
                 <label className={`flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded border border-dashed border-gray-400 text-xs text-gray-600 ${isUploadingGallery ? "opacity-70" : "hover:border-primary hover:text-primary"}`}>
@@ -529,7 +543,7 @@ function DressesManager() {
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({});
   const [isAdding, setIsAdding] = useState(false);
-  const { isUploading: isUploadingImage, handleUpload: handleImageUpload } = useImageUpload(uploadImage, setFormData, "image");
+  const { isUploading: isUploadingImage, handleUpload: handleImageUpload } = useImageUpload(uploadImage, setFormData, "image", "catalog");
   const { isUploading: isUploadingGallery, handleUpload: handleGalleryUpload } = useGalleryUpload(uploadImage, setFormData);
 
   const handleEdit = (product) => {

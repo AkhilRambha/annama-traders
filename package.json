@@ -5,8 +5,9 @@
   "scripts": {
     "dev": "vite --config frontend/vite.config.js",
     "dev:admin": "vite --config admin/vite.config.js",
-    "dev:backend": "firebase emulators:start --only auth,firestore,functions",
-    "deploy:backend": "firebase deploy --only functions,firestore:rules",
+    "dev:backend": "firebase emulators:start --only auth,firestore,functions,storage",
+    "deploy:backend": "firebase deploy --only functions,firestore:rules,storage",
+    "test:backend": "npm --prefix backend test",
     "build": "npm run build:frontend && npm run build:admin",
     "build:frontend": "vite build --config frontend/vite.config.js",
     "build:admin": "vite build --config admin/vite.config.js",

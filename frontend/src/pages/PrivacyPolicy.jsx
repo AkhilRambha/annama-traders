@@ -31,6 +31,26 @@ export default function PrivacyPolicy() {
           <div className="prose max-w-none text-gray-700 font-serif leading-loose whitespace-pre-wrap text-justify">
             {legalPages.privacy}
           </div>
+          <section className="mt-10 border-t border-gold/30 pt-8 text-gray-700">
+            <h2 className="font-serif text-2xl text-primary">Virtual try-on and your photo</h2>
+            <p className="mt-3 text-sm leading-relaxed">
+              If you choose Virtual Try-On, your selected photo and the selected catalog image are sent to Google
+              Cloud Vertex AI in the United States (us-central1) to generate a preview. An explicit consent checkbox
+              is required before upload. We delete the temporary photo after processing; abandoned uploads are
+              automatically swept hourly. Generated previews are returned to your current device session and are not
+              saved to your account. Google Cloud may retain request data for limited periods under its service and
+              abuse-monitoring terms.               AI previews are illustrative and may alter garment details; small accessories and jewelry may not be
+              placed accurately.
+            </p>
+            <a
+              href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-block text-sm text-primary underline underline-offset-2"
+            >
+              Read Google Cloud&apos;s data-retention policy
+            </a>
+          </section>
         </motion.div>
       </div>
     </div>

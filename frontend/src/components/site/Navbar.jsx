@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   ChevronDown,
   Heart,
-  LocateFixed,
   MapPin,
   Menu,
   Search,
@@ -18,7 +17,6 @@ import logo from "@/assets/logo.png";
 import { useAdmin } from "@/context/AdminContext";
 import { useCart } from "@/context/CartContext";
 import { db } from "@/lib/firebase";
-import { getCurrentAddress } from "@/lib/location";
 import {
   getDeliveryAddressKey,
   readSelectedDeliveryAddress,
@@ -502,7 +500,6 @@ function DeliveryAddressBar({ firebaseUser }) {
   const [addressesLoaded, setAddressesLoaded] = useState(false);
   const [selection, setSelection] = useState(() => readSelectedDeliveryAddress());
   const [isOpen, setIsOpen] = useState(false);
-  const [isLocating, setIsLocating] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => subscribeToDeliveryAddressChanges(() => {
@@ -528,7 +525,7 @@ function DeliveryAddressBar({ firebaseUser }) {
   }, [firebaseUser]);
 
   useEffect(() => {
-    if (!firebaseUser || !addressesLoaded || selection?.source === "current") return;
+    if (!firebaseUser || !addressesLoaded) return;
     const selectedSavedAddress = selection?.source === "saved"
       ? addresses.find(address => getDeliveryAddressKey(address) === selection.key)
       : null;
@@ -538,7 +535,7 @@ function DeliveryAddressBar({ firebaseUser }) {
       const nextSelection = { source: "saved", address: preferredAddress };
       setSelection(nextSelection);
       saveSelectedDeliveryAddress(nextSelection);
-    } else if (selection?.source === "saved") {
+    } else if (selection) {
       setSelection(null);
       saveSelectedDeliveryAddress(null);
     }
@@ -552,26 +549,9 @@ function DeliveryAddressBar({ firebaseUser }) {
     setError("");
   };
 
-  const chooseCurrentLocation = async () => {
-    setIsLocating(true);
-    setError("");
-    try {
-      const address = await getCurrentAddress();
-      const nextSelection = { source: "current", address };
-      setSelection(nextSelection);
-      saveSelectedDeliveryAddress(nextSelection);
-      setIsOpen(false);
-    } catch (locationError) {
-      console.error("Could not look up the delivery location:", locationError);
-      setError(locationError.message || "We could not find your location. Choose or enter an address instead.");
-    } finally {
-      setIsLocating(false);
-    }
-  };
-
   const address = selection?.source === "saved"
     ? addresses.find(savedAddress => getDeliveryAddressKey(savedAddress) === selection.key)
-    : selection?.address;
+    : null;
   const locationName = address
     ? [address.address?.split(",")[0], address.city].filter(Boolean).join(", ")
     : "Choose delivery location";
@@ -611,7 +591,7 @@ function DeliveryAddressBar({ firebaseUser }) {
             {fullAddress ? (
               <p className="mt-1 break-words text-xs leading-5 text-muted-foreground">{fullAddress}</p>
             ) : (
-              <p className="mt-1 text-xs text-muted-foreground">Choose a saved address or use your current location.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Choose a saved address or add one to your account.</p>
             )}
 
             {addresses.length > 0 && (
@@ -634,15 +614,6 @@ function DeliveryAddressBar({ firebaseUser }) {
             )}
 
             <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-3">
-              <button
-                type="button"
-                onClick={chooseCurrentLocation}
-                disabled={isLocating}
-                className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-primary px-3 py-2 text-xs font-medium text-primary disabled:opacity-60"
-              >
-                <LocateFixed size={15} />
-                {isLocating ? "Finding location..." : "Use current location"}
-              </button>
               <Link
                 to="/account"
                 onClick={() => setIsOpen(false)}
@@ -652,9 +623,6 @@ function DeliveryAddressBar({ firebaseUser }) {
               </Link>
             </div>
             {error && <p role="alert" className="mt-3 text-xs leading-5 text-red-700">{error}</p>}
-            <p className="mt-3 text-[10px] text-muted-foreground">
-              Address lookup © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">OpenStreetMap</a>
-            </p>
           </section>
         </>
       )}

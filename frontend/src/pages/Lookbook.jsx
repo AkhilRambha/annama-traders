@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { useAdmin } from "@/context/AdminContext";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/data/products";
+import { VirtualTryOnButton } from "@/components/ecommerce/VirtualTryOnButton";
 
 const WISHLIST_STORAGE_KEY = "annamma_lookbook_wishlist";
 const SAVED_LOOKS_STORAGE_KEY = "annamma_lookbook_saved";
@@ -186,27 +187,37 @@ function FilterSelect({ id, label, value, options, onChange }) {
 function MixMatchProductCard({ product, selected, onSelect }) {
   const available = isAvailable(product);
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(product)}
-      aria-pressed={selected}
-      disabled={!available && !selected}
-      className={`group relative min-w-0 overflow-hidden rounded-xl border bg-white text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 ${selected ? "border-primary ring-1 ring-primary" : "border-gold/25 hover:border-gold"}`}
-    >
+    <div className={`group relative min-w-0 overflow-hidden rounded-xl border bg-white text-left transition-colors ${selected ? "border-primary ring-1 ring-primary" : "border-gold/25 hover:border-gold"}`}>
       <div className="relative aspect-[1.12/1] overflow-hidden bg-secondary">
-        <img src={product.image} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none" loading="lazy" />
-        {selected && (
-          <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white shadow" aria-hidden="true">
-            <Check size={14} />
-          </span>
-        )}
-        {!available && <span className="absolute inset-x-0 bottom-0 bg-maroon-deep/85 px-2 py-1 text-center text-[8px] uppercase tracking-wider text-white">Out of stock</span>}
+        <button
+          type="button"
+          onClick={() => onSelect(product)}
+          aria-label={`Select ${product.name}`}
+          aria-pressed={selected}
+          disabled={!available && !selected}
+          className="absolute inset-0 h-full w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55"
+        >
+          <img src={product.image} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none" loading="lazy" />
+          {selected && (
+            <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white shadow" aria-hidden="true">
+              <Check size={14} />
+            </span>
+          )}
+          {!available && <span className="absolute inset-x-0 bottom-0 bg-maroon-deep/85 px-2 py-1 text-center text-[8px] uppercase tracking-wider text-white">Out of stock</span>}
+        </button>
+        <VirtualTryOnButton product={product} compact />
       </div>
-      <span className="block px-2.5 pb-2.5 pt-2">
+      <button
+        type="button"
+        onClick={() => onSelect(product)}
+        aria-pressed={selected}
+        disabled={!available && !selected}
+        className="block w-full px-2.5 pb-2.5 pt-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55"
+      >
         <span className="block truncate font-serif text-xs text-primary sm:text-sm">{product.name}</span>
         <span className="mt-1 block text-[10px] font-medium text-primary">{formatPrice(Number(product.price))}</span>
-      </span>
-    </button>
+      </button>
+    </div>
   );
 }
 

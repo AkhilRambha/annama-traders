@@ -18,7 +18,8 @@ export function readSelectedDeliveryAddress() {
       const key = selection.key || (selection.address && getDeliveryAddressKey(selection.address));
       return key ? { source: "saved", key } : null;
     }
-    return selection?.source === "current" && selection.address ? selection : null;
+    if (selection) localStorage.removeItem(selectedAddressKey);
+    return null;
   } catch (error) {
     console.error("Could not read the selected delivery address:", error);
     return null;
@@ -31,9 +32,7 @@ export function saveSelectedDeliveryAddress(selection) {
       source: "saved",
       key: selection.key || getDeliveryAddressKey(selection.address),
     }
-    : selection?.source === "current" && selection.address
-      ? selection
-      : null;
+    : null;
   if (savedSelection) {
     localStorage.setItem(selectedAddressKey, JSON.stringify(savedSelection));
   } else {

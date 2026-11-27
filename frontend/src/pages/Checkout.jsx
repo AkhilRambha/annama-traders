@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, CreditCard, LocateFixed, LockKeyhole, MapPin, Smartphone } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CreditCard, LockKeyhole, MapPin, Smartphone } from "lucide-react";
 import { arrayUnion, doc, getDoc, onSnapshot, runTransaction, setDoc } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "@/lib/firebase";
@@ -9,7 +9,6 @@ import {
   readSelectedDeliveryAddress,
   saveSelectedDeliveryAddress,
 } from "@/lib/deliveryAddress";
-import { getCurrentAddress } from "@/lib/location";
 import { useCart } from "@/context/CartContext";
 import { useAdmin } from "@/context/AdminContext";
 import { formatPrice } from "@/data/products";
@@ -41,7 +40,6 @@ export default function CheckoutPage() {
   const [selectedSavedAddressKey, setSelectedSavedAddressKey] = useState("");
   const [isEditingAddress, setIsEditingAddress] = useState(false);
   const [showSavedAddresses, setShowSavedAddresses] = useState(false);
-  const [isLocating, setIsLocating] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -83,10 +81,9 @@ export default function CheckoutPage() {
           ? addresses.find(address => getDeliveryAddressKey(address) === selectedDeliveryAddress.key)
           : null;
         const preferredSavedAddress = selectedSavedAddress
-          || (selectedDeliveryAddress?.source === "current" ? null : addresses[0])
+          || addresses[0]
           || null;
         const preferredAddress = preferredSavedAddress
-          || (selectedDeliveryAddress?.source === "current" ? selectedDeliveryAddress.address : null)
           || {};
         setSelectedSavedAddressKey(preferredSavedAddress ? getDeliveryAddressKey(preferredSavedAddress) : "");
         setIsEditingAddress(!preferredSavedAddress);
@@ -106,29 +103,6 @@ export default function CheckoutPage() {
       setError("We could not load your saved address. You can still enter it manually.");
     });
   }, [firebaseUser]);
-
-  const useCurrentLocation = () => {
-    setIsLocating(true);
-    setError("");
-    getCurrentAddress().then(currentAddress => {
-      formTouched.current = true;
-      setSelectedSavedAddressKey("");
-      setIsEditingAddress(true);
-      setForm(current => ({
-        ...current,
-        ...currentAddress,
-        city: currentAddress.city || current.city,
-        state: currentAddress.state || current.state,
-        pincode: currentAddress.pincode || current.pincode,
-      }));
-      saveSelectedDeliveryAddress({ source: "current", address: currentAddress });
-    }).catch(locationError => {
-      console.error("Could not look up the current address:", locationError);
-      setError(locationError.message || "We could not find your address. Please enter it manually.");
-    }).finally(() => {
-      setIsLocating(false);
-    });
-  };
 
   const selectSavedAddress = address => {
     formTouched.current = true;
@@ -534,16 +508,8 @@ export default function CheckoutPage() {
 
             {showAddressForm && (
               <>
-                <div className="mb-4 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={useCurrentLocation}
-                    disabled={isLocating}
-                    className="inline-flex items-center gap-2 rounded-sm border border-primary px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-primary disabled:opacity-60"
-                  >
-                    <LocateFixed size={16} /> {isLocating ? "Finding your location..." : "Use my current location"}
-                  </button>
-                  {selectedSavedAddress && (
+                {selectedSavedAddress && (
+                  <div className="mb-4">
                     <button
                       type="button"
                       onClick={() => selectSavedAddress(selectedSavedAddress)}
@@ -551,11 +517,8 @@ export default function CheckoutPage() {
                     >
                       Use selected saved address
                     </button>
-                  )}
-                  <span className="text-[10px] text-muted-foreground">
-                    Address lookup © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">OpenStreetMap</a>
-                  </span>
-                </div>
+                  </div>
+                )}
                 <div className="grid gap-4 md:grid-cols-2">
                   {[
                     ["name", "Full name", "text", "Your name"],

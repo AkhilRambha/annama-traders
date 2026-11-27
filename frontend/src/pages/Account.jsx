@@ -21,7 +21,6 @@ import {
   EyeOff,
   FileText,
   Heart,
-  LocateFixed,
   LogOut,
   MapPin,
   PackageCheck,
@@ -38,7 +37,6 @@ import {
   saveSelectedDeliveryAddress,
   subscribeToDeliveryAddressChanges,
 } from "@/lib/deliveryAddress";
-import { getCurrentAddress } from "@/lib/location";
 import { useAdmin } from "@/context/AdminContext";
 import { pendingSignInReturnKey, useCart } from "@/context/CartContext";
 import { formatPrice } from "@/data/products";
@@ -138,7 +136,6 @@ export default function Account() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(Boolean(firebaseUser));
-  const [isLocating, setIsLocating] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -338,26 +335,6 @@ export default function Account() {
       setError("We could not save this address. Please try again.");
     } finally {
       setBusy(false);
-    }
-  };
-
-  const useCurrentLocation = async () => {
-    setIsLocating(true);
-    setError("");
-    try {
-      const currentAddress = await getCurrentAddress();
-      setAddress(current => ({
-        ...current,
-        ...currentAddress,
-        city: currentAddress.city || current.city,
-        state: currentAddress.state || current.state,
-        pincode: currentAddress.pincode || current.pincode,
-      }));
-    } catch (locationError) {
-      console.error("Could not look up the current address:", locationError);
-      setError(locationError.message || "We could not find your address. Please enter it manually.");
-    } finally {
-      setIsLocating(false);
     }
   };
 
@@ -706,14 +683,6 @@ export default function Account() {
                 <br />{savedAddress.phone || profile.phone}
               </address>
             ))}
-            <div className="mb-4">
-              <button type="button" onClick={useCurrentLocation} disabled={isLocating} className="inline-flex items-center gap-2 rounded-sm border border-primary px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-primary disabled:opacity-60">
-                <LocateFixed size={16} /> {isLocating ? "Finding your location..." : "Use my current location"}
-              </button>
-              <p className="mt-2 text-[10px] text-muted-foreground">
-                Address lookup © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">OpenStreetMap</a>
-              </p>
-            </div>
             <form onSubmit={saveAddress} className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:col-span-2">
                 Street address
