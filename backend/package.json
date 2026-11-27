@@ -1,0 +1,17 @@
+{
+  "name": "annamma-traders-backend",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "dev:backend": "npm --prefix .. run dev:backend",
+    "deploy:backend": "npm --prefix .. run deploy:backend"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^6.4.0"
+  }
+}
